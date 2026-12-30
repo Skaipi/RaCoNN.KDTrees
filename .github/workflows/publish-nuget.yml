@@ -1,0 +1,53 @@
+name: Publish RaCoNN.KDTrees
+run-name: Publish RaCoNN.KDTrees ${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact version committed in RaCoNN.KDTrees.csproj
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: nuget
+      url: https://www.nuget.org/packages/RaCoNN.KDTrees
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+
+      - name: Check release version
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          version=$(dotnet msbuild RaCoNN.KDTrees/RaCoNN.KDTrees.csproj -getProperty:Version)
+          if [[ "$RELEASE_VERSION" != "$version" ]]; then
+            echo "::error::Release version must match RaCoNN.KDTrees.csproj ($version)."
+            exit 1
+          fi
+
+      - run: dotnet test KDTrees.slnx -c Release
+      - run: dotnet pack RaCoNN.KDTrees -c Release --no-build -o artifacts
+
+      - name: NuGet login with OIDC
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ vars.NUGET_USER }}
+
+      - name: Publish to NuGet
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push "artifacts/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json

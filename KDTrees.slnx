@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="RaCoNN.KDTrees.Tests/RaCoNN.KDTrees.Tests.csproj" />
+  <Project Path="RaCoNN.KDTrees/RaCoNN.KDTrees.csproj" />
+</Solution>

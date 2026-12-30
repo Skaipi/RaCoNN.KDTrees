@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    
+    <PackageId>RaCoNN.KDTrees</PackageId>
+    <Title>RaCoNN.KDTrees</Title>
+    <Version>0.1.0</Version>
+    <Authors>Mateusz Skarupski</Authors>
+    <Copyright>Copyright © Mateusz Skarupski 2026</Copyright>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>kdree;knn;similarity;nearest neighbor;efficient;spatial</PackageTags>
+    <RepositoryUrl>https://github.com/Skaipi/RaCoNN.KDTrees</RepositoryUrl>
+    <Description>Nearest-neighbor search over dense points with Euclidean or custom distances and span-based queries and results.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+</Project>
