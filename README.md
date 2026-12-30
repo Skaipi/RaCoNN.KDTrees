@@ -6,10 +6,7 @@ Build it once to query a fixed set of points repeatedly. Each input row
 represents one point. Its original zero-based index identifies it even when
 other rows have identical coordinates.
 
-RaCoNN uses these indices to build ranked neighbor lists for data with one to
-three dimensions. The tree accepts any positive number of dimensions, but
-searches are most effective in low dimensions. The library targets .NET 10
-and has no external package dependencies.
+The library targets .NET 10 and has no external package dependencies.
 
 ## Find the neighbors of a row
 
@@ -30,8 +27,7 @@ var tree = new KDTree<double>(points);
 
 Span<int> indices = stackalloc int[4];
 Span<double> distances = stackalloc double[4];
-int found = tree.NearestNeighbors(points[0], indices, distances,
-    excludedIndex: 0, radius: 5);
+int found = tree.NearestNeighbors(points[0], indices, distances, excludedIndex: 0, radius: 5);
 
 for (int i = 0; i < found; i++)
     Console.WriteLine($"Row {indices[i]} at distance {distances[i]}");
@@ -47,9 +43,8 @@ The tree owns a copy of the coordinates. You can reuse or release the input
 storage after construction. Build a new tree to index a changed dataset.
 
 `Count` gives the number of rows and `Dimensions` the width of each row.
-All coordinates must be finite. The coordinate type `T` must be unmanaged
-and implement `INumber<T>`. This includes integer types, `decimal`, `Half`,
-`float` and `double`.
+All coordinates must be finite. The coordinate type `T` must implement `INumber<T>`. 
+This includes integer types, `decimal`, `Half`, `float` and `double`.
 
 | Input | Layout |
 | --- | --- |
@@ -97,36 +92,6 @@ opposite side of the split**, including points on the plane. An overestimate
 can silently discard a closer neighbor. Omit the bound if you cannot
 guarantee it for the arithmetic your distance function uses.
 
-### Squared Euclidean distance
-
-Squaring a nonnegative distance preserves its order in exact arithmetic.
-The search needs no square root if the point distances, split bounds and
-radius all use squared units. A Euclidean radius of 5 becomes 25.
-
-The following example requires a separate HNSWIndex build that exposes
-`SquaredEuclideanMetric.Compute(ReadOnlySpan<float>, ReadOnlySpan<float>)`.
-The array-only overload in HNSWIndex 1.6.0 cannot be passed directly.
-
-```csharp
-using System;
-using HNSWIndex.Metrics;
-using RaCoNN.KDTrees;
-
-float[][] points = [[3, 4], [1, 0], [6, 0]];
-var tree = new KDTree<float>(points,
-    distance: SquaredEuclideanMetric.Compute,
-    axisLowerBound: static (_, query, split) => (query - split) * (query - split));
-
-Span<int> indices = stackalloc int[3];
-Span<float> squaredDistances = stackalloc float[3];
-int found = tree.NearestNeighbors([0, 0], indices, squaredDistances, radius: 25);
-// Rows 1 and 0, with squared distances 1 and 25.
-```
-
-This function computes in `float`. A squared distance can overflow or round
-to zero even when the ordinary Euclidean distance is representable. Keep
-the default for data where that loss of precision would affect the ranking.
-
 ### Distance precision
 
 The default computes Euclidean distances in `double`. Custom results are
@@ -140,29 +105,6 @@ distances. Integer buffers truncate fractions. Two distinct distances can
 round to the same `float` or `Half`, so preserve the returned order if you
 need ranks. Distances that overflow in `double` tie at positive infinity
 and any finite radius excludes them.
-
-## Using SharpBind tensors
-
-A contiguous SharpBind matrix exposes the row-major span and shape that
-the tree accepts. Construct the tree inside the tensor's `Read` callback.
-The copy belongs to the tree, so the input tensor can be disposed after
-the callback returns.
-
-```csharp
-using RaCoNN.KDTrees;
-using SharpBind;
-
-static KDTree<float> Build(Tensor<float> points) =>
-    points.Read(static view => new KDTree<float>(view.AsSpan(), view.Shape));
-
-static int Search(KDTree<float> tree, ReadOnlyTensorView<float> query,
-    TensorView<int> indices, TensorView<float> distances) =>
-    tree.NearestNeighbors(query.AsSpan(), indices.AsSpan(), distances.AsSpan());
-```
-
-Keep the storage behind the query and output views alive throughout the search.
-Make strided input contiguous before calling `AsSpan()`. For a batch, slice
-the query and output spans by row and keep the result count for each row.
 
 ## How pruning preserves the result
 
